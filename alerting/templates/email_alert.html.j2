@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    body { font-family: Arial, sans-serif; background: #f4f4f4; margin: 0; padding: 0; }
+    .wrapper { padding: 24px; }
+    .card { background: #ffffff; border-radius: 8px; padding: 28px; max-width: 620px;
+            margin: 0 auto; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    h2 { color: #212529; margin-top: 0; }
+    .badge { display: inline-block; padding: 4px 12px; border-radius: 4px;
+             font-weight: bold; font-size: 13px; text-transform: uppercase; }
+    .badge-critical { background: #dc3545; color: #fff; }
+    .badge-warning  { background: #ffc107; color: #212529; }
+    .badge-info     { background: #0d6efd; color: #fff; }
+    table.meta { width: 100%; border-collapse: collapse; margin: 16px 0; }
+    table.meta td { padding: 6px 12px; border-bottom: 1px solid #e9ecef; }
+    table.meta td:first-child { font-weight: bold; width: 160px; color: #495057; }
+    .chain { font-family: monospace; font-size: 13px; background: #f8f9fa;
+             padding: 10px 14px; border-left: 4px solid #dc3545;
+             border-radius: 2px; word-break: break-all; }
+    .btn { display: inline-block; background: #0d6efd; color: #fff; padding: 10px 22px;
+           text-decoration: none; border-radius: 6px; margin-top: 20px; font-weight: bold; }
+    .footer { text-align: center; font-size: 11px; color: #adb5bd; margin-top: 24px; }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <div class="card">
+      <h2>📡 Data Observability Alert</h2>
+      <span class="badge badge-{{ severity }}">{{ severity }}</span>
+
+      <h3 style="margin-top:16px;">{{ title }}</h3>
+
+      <table class="meta">
+        <tr><td>Source</td><td>{{ source | capitalize }}</td></tr>
+        <tr><td>Affected Table</td><td><code>{{ affected_table }}</code></td></tr>
+        <tr><td>Opened At</td><td>{{ opened_at }}</td></tr>
+      </table>
+
+      <p style="color:#495057;">{{ description }}</p>
+
+      {% if root_cause_chain %}
+      <h4>Root Cause Chain</h4>
+      <div class="chain">{{ root_cause_chain | join(' &rarr; ') }}</div>
+      {% endif %}
+
+      <a href="{{ dashboard_url }}" class="btn">Open Dashboard</a>
+    </div>
+    <div class="footer">Data Observability Platform &bull; Auto-generated alert</div>
+  </div>
+</body>
+</html>

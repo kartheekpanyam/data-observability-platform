@@ -1,0 +1,104 @@
+{
+  "metadata": {
+    "dbt_schema_version": "https://schemas.getdbt.com/dbt/manifest/v12/manifest.json",
+    "dbt_version": "1.9.0",
+    "generated_at": "2025-11-01T10:00:00Z",
+    "invocation_id": "test-invocation-001",
+    "env": {}
+  },
+  "nodes": {
+    "model.my_project.stg_orders": {
+      "unique_id": "model.my_project.stg_orders",
+      "name": "stg_orders",
+      "resource_type": "model",
+      "database": "PROD_DB",
+      "schema": "STAGING",
+      "depends_on": { "nodes": ["source.my_project.raw.raw_orders"] },
+      "fqn": ["my_project", "staging", "stg_orders"],
+      "tags": ["staging"],
+      "raw_code": "SELECT * FROM {{ source('raw', 'raw_orders') }}"
+    },
+    "model.my_project.int_orders_enriched": {
+      "unique_id": "model.my_project.int_orders_enriched",
+      "name": "int_orders_enriched",
+      "resource_type": "model",
+      "database": "PROD_DB",
+      "schema": "INTERMEDIATE",
+      "depends_on": { "nodes": ["model.my_project.stg_orders", "model.my_project.stg_customers"] },
+      "fqn": ["my_project", "intermediate", "int_orders_enriched"],
+      "tags": ["intermediate"],
+      "raw_code": "SELECT o.*, c.name FROM {{ ref('stg_orders') }} o JOIN {{ ref('stg_customers') }} c USING (customer_id)"
+    },
+    "model.my_project.stg_customers": {
+      "unique_id": "model.my_project.stg_customers",
+      "name": "stg_customers",
+      "resource_type": "model",
+      "database": "PROD_DB",
+      "schema": "STAGING",
+      "depends_on": { "nodes": ["source.my_project.raw.raw_customers"] },
+      "fqn": ["my_project", "staging", "stg_customers"],
+      "tags": ["staging"],
+      "raw_code": "SELECT * FROM {{ source('raw', 'raw_customers') }}"
+    },
+    "model.my_project.fct_orders": {
+      "unique_id": "model.my_project.fct_orders",
+      "name": "fct_orders",
+      "resource_type": "model",
+      "database": "PROD_DB",
+      "schema": "ANALYTICS",
+      "depends_on": { "nodes": ["model.my_project.int_orders_enriched"] },
+      "fqn": ["my_project", "marts", "fct_orders"],
+      "tags": ["mart"],
+      "raw_code": "SELECT * FROM {{ ref('int_orders_enriched') }}"
+    },
+    "model.my_project.rpt_daily_sales": {
+      "unique_id": "model.my_project.rpt_daily_sales",
+      "name": "rpt_daily_sales",
+      "resource_type": "model",
+      "database": "PROD_DB",
+      "schema": "REPORTING",
+      "depends_on": { "nodes": ["model.my_project.fct_orders"] },
+      "fqn": ["my_project", "reporting", "rpt_daily_sales"],
+      "tags": ["reporting"],
+      "raw_code": "SELECT DATE(order_ts) AS day, SUM(amount) FROM {{ ref('fct_orders') }} GROUP BY 1"
+    }
+  },
+  "sources": {
+    "source.my_project.raw.raw_orders": {
+      "unique_id": "source.my_project.raw.raw_orders",
+      "name": "raw_orders",
+      "resource_type": "source",
+      "database": "PROD_DB",
+      "schema": "RAW",
+      "depends_on": { "nodes": [] },
+      "fqn": ["my_project", "raw", "raw_orders"],
+      "tags": []
+    },
+    "source.my_project.raw.raw_customers": {
+      "unique_id": "source.my_project.raw.raw_customers",
+      "name": "raw_customers",
+      "resource_type": "source",
+      "database": "PROD_DB",
+      "schema": "RAW",
+      "depends_on": { "nodes": [] },
+      "fqn": ["my_project", "raw", "raw_customers"],
+      "tags": []
+    }
+  },
+  "parent_map": {
+    "model.my_project.stg_orders":          ["source.my_project.raw.raw_orders"],
+    "model.my_project.stg_customers":       ["source.my_project.raw.raw_customers"],
+    "model.my_project.int_orders_enriched": ["model.my_project.stg_orders", "model.my_project.stg_customers"],
+    "model.my_project.fct_orders":          ["model.my_project.int_orders_enriched"],
+    "model.my_project.rpt_daily_sales":     ["model.my_project.fct_orders"]
+  },
+  "child_map": {
+    "source.my_project.raw.raw_orders":          ["model.my_project.stg_orders"],
+    "source.my_project.raw.raw_customers":       ["model.my_project.stg_customers"],
+    "model.my_project.stg_orders":              ["model.my_project.int_orders_enriched"],
+    "model.my_project.stg_customers":           ["model.my_project.int_orders_enriched"],
+    "model.my_project.int_orders_enriched":     ["model.my_project.fct_orders"],
+    "model.my_project.fct_orders":              ["model.my_project.rpt_daily_sales"],
+    "model.my_project.rpt_daily_sales":         []
+  }
+}

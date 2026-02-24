@@ -1,0 +1,32 @@
+# Warehouse
+snowflake-connector-python==3.12.3
+
+# ORM / DB
+SQLAlchemy==2.0.36
+pydantic-settings==2.7.0
+pydantic==2.10.6
+
+# Graph
+networkx==3.4.2
+
+# Dashboard
+streamlit==1.42.0
+plotly==5.24.1
+
+# Alerting
+requests==2.32.3
+jinja2==3.1.5
+
+# dbt (artifact parsing + running)
+dbt-core==1.9.0
+dbt-snowflake==1.9.0
+
+# Airflow
+apache-airflow==2.10.4
+
+# Utilities
+python-dotenv==1.0.1
+
+# Testing
+pytest==8.3.4
+pytest-mock==3.14.0

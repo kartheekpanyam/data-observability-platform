@@ -1,0 +1,49 @@
+{
+  "text": "[{{ severity | upper }}] {{ title }}",
+  "blocks": [
+    {
+      "type": "header",
+      "text": {
+        "type": "plain_text",
+        "text": "{% if severity == 'critical' %}🔴{% else %}⚠️{% endif %} {{ title }}"
+      }
+    },
+    {
+      "type": "section",
+      "fields": [
+        { "type": "mrkdwn", "text": "*Severity:*\n{{ severity | capitalize }}" },
+        { "type": "mrkdwn", "text": "*Source:*\n{{ source | capitalize }}" },
+        { "type": "mrkdwn", "text": "*Affected Table:*\n`{{ affected_table }}`" },
+        { "type": "mrkdwn", "text": "*Opened At:*\n{{ opened_at }}" }
+      ]
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*Description:*\n{{ description }}"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*Root Cause Chain:*\n`{{ root_cause_chain }}`"
+      }
+    },
+    {
+      "type": "divider"
+    },
+    {
+      "type": "actions",
+      "elements": [
+        {
+          "type": "button",
+          "text": { "type": "plain_text", "text": "Open Dashboard" },
+          "url": "{{ dashboard_url }}",
+          "style": "primary"
+        }
+      ]
+    }
+  ]
+}
