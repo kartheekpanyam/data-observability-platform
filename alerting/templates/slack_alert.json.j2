@@ -30,7 +30,24 @@
         "type": "mrkdwn",
         "text": "*Root Cause Chain:*\n`{{ root_cause_chain }}`"
       }
+    }{% if ai_summary %},
+    {
+      "type": "divider"
     },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "🤖 *AI Root Cause Analysis* (confidence: {{ ai_summary.confidence }})\n\n*What happened:* {{ ai_summary.root_cause_summary }}\n\n*Business impact:* {{ ai_summary.business_impact }}\n\n*Estimated TTR:* {{ ai_summary.estimated_ttr_hours }}h"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*Remediation steps:*\n{% for step in ai_summary.remediation_steps %}{{ loop.index }}. {{ step }}\n{% endfor %}"
+      }
+    }{% endif %},
     {
       "type": "divider"
     },

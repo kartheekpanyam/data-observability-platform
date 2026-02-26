@@ -33,6 +33,7 @@ class EmailAlerter:
             root_cause_chain=root_chain,
             opened_at=incident.opened_at.strftime("%Y-%m-%d %H:%M UTC"),
             dashboard_url=f"http://localhost:{settings.dashboard_port}",
+            ai_summary=incident.ai_summary,
         )
 
     def send(self, incident: Incident, recipient: str) -> None:

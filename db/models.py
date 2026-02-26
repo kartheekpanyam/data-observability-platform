@@ -119,6 +119,8 @@ class Incident(Base):
     root_cause_chain = Column(JSON)         # ordered list of upstream unique_ids
     status = Column(String(16), default="open")  # open | resolved
     alert_sent = Column(Boolean, default=False)
+    suppressed = Column(Boolean, default=False)  # smart router suppressed this alert
+    ai_summary = Column(JSON)               # {root_cause_summary, business_impact, remediation_steps, estimated_ttr_hours, confidence}
 
     alert_logs = relationship("AlertLog", back_populates="incident")
 
@@ -138,3 +140,29 @@ class AlertLog(Base):
     error_message = Column(Text)
 
     incident = relationship("Incident", back_populates="alert_logs")
+
+
+class TableHealthScore(Base):
+    """
+    Composite 0-100 health score per table, computed every collection cycle.
+
+    Components:
+        freshness_score  40%  — ok=100, warning=60, critical=20, unknown=0
+        volume_score     35%  — 100 - min(100, |z_score| * 20)
+        schema_score     25%  — 100 - (drift_events_last_7d * 20), floored at 0
+    """
+
+    __tablename__ = "table_health_scores"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    scored_at = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
+    database = Column(String(128), nullable=False)
+    schema_name = Column(String(128), nullable=False)
+    table_name = Column(String(256), nullable=False, index=True)
+    health_score = Column(Float, nullable=False)        # 0-100 composite
+    freshness_score = Column(Float)                     # 0-100 component
+    volume_score = Column(Float)                        # 0-100 component
+    schema_score = Column(Float)                        # 0-100 component
+    trend = Column(String(16))                          # improving | degrading | stable
+    sla_hours_remaining = Column(Float)                 # None = safe / not predicted
+    sla_breach_predicted_at = Column(DateTime)          # None = safe

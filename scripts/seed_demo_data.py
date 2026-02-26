@@ -24,6 +24,7 @@ from db.models import (
     Incident,
     SchemaSnapshot,
     SchemaDrift,
+    TableHealthScore,
     TableMetric,
 )
 
@@ -464,6 +465,86 @@ def seed_incidents(db) -> list[int]:
     return ids
 
 
+def seed_health_scores(db) -> None:
+    """Seed 7-day health score history for all tables so 0_Overview.py has data."""
+    print("Seeding table_health_scores (7-day history × 21 tables)…")
+    rows = []
+
+    # Health profiles: most tables healthy, some degraded for demo effect
+    DEGRADED  = {"RPT_CHURN", "RAW_ERP_EXPORT"}       # critical freshness
+    WARNED    = {"RPT_WEEKLY_COHORTS", "DIM_DATES"}    # warning freshness
+    DRIFTED   = {"FCT_REVENUE", "STG_EVENTS"}          # schema drift → lower schema score
+
+    for day_offset in range(7, -1, -1):
+        for hour_offset in [0, 6, 12, 18]:
+            scored_at = ago(days=day_offset, hours=hour_offset)
+            for db_name, schema, table in TABLES:
+                # Freshness score
+                if table in DEGRADED:
+                    freshness_score = 20.0
+                elif table in WARNED:
+                    freshness_score = 60.0
+                else:
+                    freshness_score = 100.0
+
+                # Volume score: inject a spike on day 3 for FCT_ORDERS
+                if table == "FCT_ORDERS" and day_offset == 3:
+                    volume_score = max(0.0, 100.0 - random.uniform(50, 80))
+                else:
+                    volume_score = random.uniform(88.0, 100.0)
+
+                # Schema score: drifted tables lose points on recent days
+                if table in DRIFTED and day_offset <= 2:
+                    schema_score = 80.0
+                else:
+                    schema_score = 100.0
+
+                health = round(
+                    0.40 * freshness_score
+                    + 0.35 * volume_score
+                    + 0.25 * schema_score,
+                    1,
+                )
+                # Add small random noise to make trends interesting
+                health = min(100.0, max(0.0, health + random.gauss(0, 1.5)))
+
+                # Trend
+                if table in DEGRADED:
+                    trend = "degrading"
+                elif table in WARNED and day_offset > 2:
+                    trend = "degrading"
+                elif table in WARNED and day_offset <= 2:
+                    trend = "stable"
+                else:
+                    trend = random.choice(["stable", "stable", "improving"])
+
+                # SLA data for degraded tables
+                sla_hours = None
+                sla_breach_at = None
+                if table in DEGRADED:
+                    sla_hours = round(random.uniform(-12.0, -2.0), 1)  # already breached
+                elif table in WARNED:
+                    sla_hours = round(random.uniform(1.0, 5.0), 1)
+                    sla_breach_at = scored_at + timedelta(hours=sla_hours)
+
+                rows.append(TableHealthScore(
+                    scored_at=scored_at,
+                    database=db_name,
+                    schema_name=schema,
+                    table_name=table,
+                    health_score=round(health, 1),
+                    freshness_score=round(freshness_score, 1),
+                    volume_score=round(volume_score, 1),
+                    schema_score=round(schema_score, 1),
+                    trend=trend,
+                    sla_hours_remaining=sla_hours,
+                    sla_breach_predicted_at=sla_breach_at,
+                ))
+
+    db.bulk_save_objects(rows)
+    print(f"  → {len(rows)} TableHealthScore rows inserted.")
+
+
 def seed_alert_logs(db, incident_ids: list[int]) -> None:
     print("Seeding alert_logs…")
     rows = []
@@ -512,6 +593,7 @@ def main() -> None:
         seed_airflow_dag_runs(db)
         inc_ids = seed_incidents(db)
         seed_alert_logs(db, inc_ids)
+        seed_health_scores(db)
 
         db.commit()
         print("\n✅ Seed complete. Run: streamlit run dashboard/app.py")

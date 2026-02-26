@@ -1,3 +1,6 @@
+# AI-powered RCA
+anthropic>=0.40.0
+
 # Warehouse
 snowflake-connector-python==3.12.3
 
@@ -6,8 +9,9 @@ SQLAlchemy==2.0.36
 pydantic-settings==2.7.0
 pydantic==2.10.6
 
-# Graph
+# Graph + numerics
 networkx==3.4.2
+numpy>=1.26.0
 
 # Dashboard
 streamlit==1.42.0
